@@ -6,6 +6,8 @@
 A plug-and-play AI-powered Job Bot chatbot for Laravel applications.  
 Candidates dhundein, jobs search karein, resume parse karein — sab kuch ek chatbot se!
 
+📖 **Full case study:** [vishwjeet.in/projects/jobbot](https://www.vishwjeet.in/projects/jobbot)
+
 ![JobBot Preview](https://raw.githubusercontent.com/vishwjeet-45/jobbot/main/preview.png)
 
 ---
@@ -341,7 +343,11 @@ MIT License. Dekho [LICENSE](LICENSE) file.
 
 ## 👨‍💻 Author
 
-**Vishwjeet** — [github.com/vishwjeet-45](https://github.com/vishwjeet-45)
+**Vishwjeet Kumar** — Full Stack Laravel & Vue.js Developer
+
+- 🌐 Portfolio: [www.vishwjeet.in](https://www.vishwjeet.in)
+- 📝 Blog: [www.vishwjeet.in/blog](https://www.vishwjeet.in/blog)
+- 💻 GitHub: [github.com/vishwjeet-45](https://github.com/vishwjeet-45)
 
 ---
 
