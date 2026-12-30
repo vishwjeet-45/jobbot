@@ -1,72 +1,72 @@
-# 🤖 JobBot — Laravel AI Chatbot Package
+# JobBot — Laravel AI Chatbot Package
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/ddt/jobbot.svg?style=flat-square)](https://packagist.org/packages/ddt/jobbot)
-[![License](https://img.shields.io/github/license/vishwjeet-45/jobbot?style=flat-square)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
 
-A plug-and-play AI-powered Job Bot chatbot for Laravel applications.  
-Candidates dhundein, jobs search karein, resume parse karein — sab kuch ek chatbot se!
+A plug-and-play AI chatbot for Laravel recruitment platforms. Recruiters can search candidates and jobs, parse resumes and add candidates from a single chat widget, with an AI fallback for everything else.
 
-📖 **Full case study:** [vishwjeet.in/projects/jobbot](https://www.vishwjeet.in/projects/jobbot)
-
-![JobBot Preview](https://raw.githubusercontent.com/vishwjeet-45/jobbot/main/preview.png)
+📖 **Case study:** [vishwjeet.in/projects/jobbot](https://www.vishwjeet.in/projects/jobbot)
 
 ---
 
-## ✨ Features
+## Features
 
-- 🔍 **Candidate Search** — Skill se candidates dhundo (DB-powered)
-- 💼 **Job Search** — Skill/title se jobs dhundo
-- 📄 **Resume Parser** — PDF/DOCX upload → AI se name, email, phone, skills extract
-- ➕ **Add Candidate** — Step-by-step multi-turn form via chat
-- 👤 **My Profile** — Logged-in user ki details
-- 🧠 **AI Fallback** — OpenRouter API se general questions ka jawab
-- 🎙️ **Voice Input** — Mic se query bolein
-- 🔧 **Fully Customizable** — Intents JSON, custom handlers, config sab publishable
+- **Candidate search** — find candidates by skill, straight from your database
+- **Job search** — find jobs by skill or title
+- **Resume parser** — upload a PDF, DOC or DOCX and extract name, email, phone and skills with AI
+- **Add candidate** — a step-by-step, multi-turn form inside the chat
+- **My profile** — show the logged-in user's details
+- **AI fallback** — answers any other question through the OpenRouter API
+- **Voice input** — record a question with the microphone (see [Voice input](#voice-input))
+- **Customisable** — intents JSON, custom handlers, config and views are all publishable
 
 ---
 
-## 📦 Requirements
+## Requirements
 
 | Requirement | Version |
 |---|---|
 | PHP | ^8.1 |
-| Laravel | ^10.0 or ^11.0 |
-| pdftotext (poppler-utils) | For PDF parsing |
-| antiword | For DOC parsing |
+| Laravel | 10, 11 or 12 |
+| `pdftotext` (poppler-utils) | For PDF resumes |
+| `antiword` | For DOC resumes |
+| [spatie/laravel-permission](https://github.com/spatie/laravel-permission) | New candidates get the `Candidate` role |
 
 ---
 
-## 🚀 Installation
+## Installation
 
-### Step 1 — Composer se install karo
+### 1. Install with Composer
 
 ```bash
 composer require ddt/jobbot
 ```
 
-### Step 2 — Install command chalao
+### 2. Run the installer
 
 ```bash
 php artisan jobbot:install
 ```
 
-Yeh command automatically karega:
-- ✅ `config/jobbot.php` publish
-- ✅ `resources/views/vendor/jobbot/` publish  
-- ✅ `jobbot/intents.json` create (customize karne ke liye)
-- ✅ `.env` me required keys add
+The installer:
 
-### Step 3 — OpenRouter API key set karo
+- publishes `config/jobbot.php`
+- publishes the views to `resources/views/vendor/jobbot/`
+- creates `jobbot/intents.json` in your project root
+- adds any missing keys to `.env`
+
+### 3. Set your OpenRouter API key
 
 ```env
 OPENROUTER_KEY=your_openrouter_api_key_here
-JOBBOT_NAME=Job Sphere Assistant
+JOBBOT_AI_MODEL=nex-agi/nex-n2-pro:free
+JOBBOT_NAME="Job Sphere Assistant"
 JOBBOT_INITIALS=JS
 ```
 
-> OpenRouter API key: https://openrouter.ai/keys
+Get a key at [openrouter.ai/keys](https://openrouter.ai/keys).
 
-### Step 4 — Blade layout me component add karo
+### 4. Add the widget to your layout
 
 ```blade
 {{-- resources/views/layouts/app.blade.php --}}
@@ -83,77 +83,82 @@ JOBBOT_INITIALS=JS
 </html>
 ```
 
-**That's it! 🎉** Chatbot bottom-right corner me appear ho jayega.
+The chatbot appears in the bottom-right corner.
 
 ---
 
-## ⚙️ Configuration
+## Configuration
 
 `config/jobbot.php`:
 
 ```php
 return [
-    'openrouter_key'   => env('OPENROUTER_KEY'),
+    'openrouter_key'   => env('OPENROUTER_KEY', ''),
     'openrouter_model' => env('JOBBOT_AI_MODEL', 'nex-agi/nex-n2-pro:free'),
-    'route_prefix'     => 'jobbot',           // Routes: /jobbot/query, /jobbot/resume
-    'middleware'       => ['web', 'auth'],     // Change as needed
-    'intents_path'     => null,               // null = package default, ya custom path
-    'candidate_role'   => 'Candidate',        // Spatie role name
-    'search_limit'     => 20,
-    'cache_ttl'        => 5,                  // AI response cache (minutes)
 
-    // Model class overrides
-    'models' => [
-        'user'      => \App\Models\User::class,
-        'candidate' => \App\Models\Candidate::class,
-        'skill'     => \App\Models\Skill::class,
-    ],
+    'route_prefix' => 'jobbot',            // POST /jobbot/query, /jobbot/resume
+    'middleware'   => ['web', 'auth'],
 
-    // UI Customization
+    'intents_path' => null,                // null = the package's default intents
+    'handlers'     => [],                  // override or add intent handlers
+
     'ui' => [
-        'bot_name'    => env('JOBBOT_NAME', 'Job Sphere Assistant'),
-        'bot_initials'=> env('JOBBOT_INITIALS', 'JS'),
-        'greeting'    => 'Namaste! 👋 Main <strong>Job Sphere Assistant</strong> hoon.',
-        'quick_chips' => [
+        'bot_name'      => env('JOBBOT_NAME', 'Job Sphere Assistant'),
+        'bot_initials'  => env('JOBBOT_INITIALS', 'JS'),
+        'primary_color' => '#7c3aed',
+        'greeting'      => '…',
+        'quick_chips'   => [
             ['label' => '🔍 Laravel Candidates', 'query' => 'Laravel developer candidates dhundo'],
-            ['label' => '💼 React Jobs',          'query' => 'React ke liye jobs'],
-            ['label' => '📄 Parse Resume',         'query' => 'Resume upload'],
-            ['label' => '➕ Add Candidate',        'query' => 'Add candidate'],
-            ['label' => '❓ Help',                 'query' => 'help'],
+            // …
         ],
     ],
+
+    'resume' => [
+        'max_size_kb'  => 5120,
+        'allowed_mime' => ['pdf', 'doc', 'docx'],
+        'ai_enabled'   => true,
+    ],
+
+    'cache_ttl'    => 5,                   // AI response cache, in minutes
+    'search_limit' => 20,
 ];
 ```
 
+Optional keys, with their defaults:
+
+```php
+'candidate_role' => 'Candidate',           // Spatie role given to new candidates
+'models' => [
+    'user'      => \App\Models\User::class,
+    'candidate' => \App\Models\Candidate::class,
+    'skill'     => \App\Models\Skill::class,
+],
+```
+
+The default greeting, quick chips and intent patterns understand both English and Hinglish (Hindi written in English letters). Change them in the config and in `jobbot/intents.json`.
+
 ---
 
-## 🧠 Intents Customize Karna
+## Custom intents
 
-Install ke baad `jobbot/intents.json` project root me create hota hai:
+The installer creates `jobbot/intents.json`. Each intent maps phrases to a handler:
 
 ```json
 [
     {
         "key": "find_candidates",
-        "patterns": [
-            "find candidate",
-            "candidate dhundo",
-            "developer chahiye"
-        ],
+        "patterns": ["find candidate", "search candidate", "candidate list"],
         "handler": "find_candidates"
     },
     {
-        "key": "my_custom_intent",
-        "patterns": [
-            "salary check",
-            "salary dikhao"
-        ],
+        "key": "salary_check",
+        "patterns": ["salary check", "show salary"],
         "handler": "salary_check"
     }
 ]
 ```
 
-Phir `config/jobbot.php` me path set karo:
+Then point the config at it:
 
 ```php
 'intents_path' => base_path('jobbot/intents.json'),
@@ -161,11 +166,11 @@ Phir `config/jobbot.php` me path set karo:
 
 ---
 
-## 🔧 Custom Handler Banana
+## Custom handlers
 
-Kisi bhi intent ka handler apni class se replace kar sakte hain:
+Replace any built-in handler, or add a new one, with your own class.
 
-### Step 1 — Handler class banao
+### 1. Create the handler
 
 ```php
 <?php
@@ -180,175 +185,169 @@ class SalaryCheckHandler implements JobBotHandlerInterface
 {
     public function handle(string $lower, string $original, mixed $user): JsonResponse
     {
-        // apna logic yahan
         return response()->json([
-            'message' => '💰 Salary data yahan aayega!',
+            'message' => 'Here is the salary data.',
             'data'    => null,
         ]);
     }
 }
 ```
 
-### Step 2 — Config me register karo
+`$lower` is the lowercased query, `$original` the query as typed and `$user` the authenticated user (or `null`).
+
+### 2. Register it
 
 ```php
 // config/jobbot.php
 'handlers' => [
-    'salary_check'   => \App\JobBot\SalaryCheckHandler::class,
-    'find_candidates'=> \App\JobBot\MyFindCandidatesHandler::class, // built-in override
+    'salary_check'    => \App\JobBot\SalaryCheckHandler::class,
+    'find_candidates' => \App\JobBot\MyFindCandidatesHandler::class, // overrides the built-in one
 ],
 ```
 
-### Available Built-in Handler Keys
+### Built-in handler keys
 
-| Key | Description |
+| Key | What it does |
 |---|---|
-| `find_candidates` | Skill se candidates search |
-| `find_jobs` | Skill se jobs search |
-| `parse_resume` | Resume upload prompt |
-| `add_candidate` | Multi-step candidate add form |
-| `my_profile` | Logged-in user profile |
-| `help` | Help message |
-| `save_resume` | Resume draft se candidate save |
+| `find_candidates` | Search candidates by skill |
+| `find_jobs` | Search jobs by skill or title |
+| `parse_resume` | Ask for a resume upload |
+| `add_candidate` | Multi-step "add candidate" form |
+| `my_profile` | Show the logged-in user's profile |
+| `help` | List the available commands |
+| `save_resume` | Save the parsed resume as a candidate |
 
 ---
 
-## 📂 Database Requirements
+## Database tables
 
-Package in tables expect karta hai (aapke project me already honi chahiye):
+The package reads these tables, which your app should already have:
 
 ```
-users           — id, name, first_name, last_name, email, mobile_number, position, experience_type
-candidates      — id, user_id, availability, hometown
-jobs            — id, employer_id, title, location, job_type, experience, salary_min, salary_max, status, description
-employers       — id, company_name
-skills          — id, name
-skillables      — skill_id, skillable_id, skillable_type  (polymorphic pivot)
+users       — id, name, first_name, last_name, email, mobile_number, position, experience_type
+candidates  — id, user_id, availability, hometown
+jobs        — id, employer_id, title, location, job_type, experience, salary_min, salary_max, status, description
+employers   — id, company_name
+skills      — id, name
+skillables  — skill_id, skillable_id, skillable_type  (polymorphic pivot)
 ```
 
 ---
 
-## 🖥️ Server Requirements (Resume Parsing)
-
-PDF aur DOC parsing ke liye server pe install karo:
+## Server packages for resume parsing
 
 ```bash
-# Ubuntu/Debian
+# Ubuntu / Debian
 sudo apt-get install poppler-utils antiword
 
-# CentOS/RHEL
+# CentOS / RHEL
 sudo yum install poppler-utils antiword
 ```
 
 ---
 
-## 🎨 Views Publish Karna (UI Customize karne ke liye)
+## Customising the UI
 
 ```bash
 php artisan vendor:publish --tag=jobbot-views
 ```
 
-Files yahan publish hongi:  
-`resources/views/vendor/jobbot/components/job-bot.blade.php`
+The widget is published to `resources/views/vendor/jobbot/components/job-bot.blade.php`.
+
+### Voice input
+
+The microphone button records audio in the browser and sends it to a speech-to-text endpoint that is set in the widget's view. Before enabling voice input in production, publish the views and point `sendAudioToServer()` at a speech-to-text service you control, so your users' recordings go only where you expect.
 
 ---
 
-## 📋 All Publish Commands
+## Publish commands
 
 ```bash
-# Sab kuch ek saath
-php artisan vendor:publish --tag=jobbot
-
-# Sirf config
-php artisan vendor:publish --tag=jobbot-config
-
-# Sirf views
-php artisan vendor:publish --tag=jobbot-views
-
-# Sirf intents JSON
-php artisan vendor:publish --tag=jobbot-intents
+php artisan vendor:publish --tag=jobbot          # everything
+php artisan vendor:publish --tag=jobbot-config   # config only
+php artisan vendor:publish --tag=jobbot-views    # views only
+php artisan vendor:publish --tag=jobbot-intents  # intents JSON only
 ```
 
 ---
 
-## 🛣️ Routes
+## Routes
 
-Package in routes register karta hai automatically:
-
-| Method | URL | Name | Description |
+| Method | URL | Name | Purpose |
 |---|---|---|---|
-| POST | `/jobbot/query` | `jobbot.query` | Chat query |
+| POST | `/jobbot/query` | `jobbot.query` | Chat message |
 | POST | `/jobbot/resume` | `jobbot.resume` | Resume upload |
 
-Route prefix change karna ho:
+Change the prefix in the config:
 
 ```php
-// config/jobbot.php
-'route_prefix' => 'chatbot',  // Ab /chatbot/query hoga
+'route_prefix' => 'chatbot',  // → /chatbot/query
 ```
 
 ---
 
-## 💬 Supported Commands (Default)
+## Example commands
 
-| User Input | Action |
+| User types | What happens |
 |---|---|
-| `Laravel candidates dhundo` | Laravel skill se candidates search |
-| `React ke liye jobs` | React jobs search |
-| `Resume upload` | Resume upload prompt |
-| `Add candidate` | Step-by-step candidate add |
-| `My profile` | Profile details |
-| `Help` | All commands list |
-| `Save karo` | Resume draft se candidate save |
-| Kuch bhi aur... | AI fallback (OpenRouter) |
+| `Find candidate with Laravel` | Candidates with the Laravel skill |
+| `Find job for React` | Jobs that need React |
+| `Upload resume` | Resume upload prompt |
+| `Add candidate` | Step-by-step candidate form |
+| `Save it` | Save the parsed resume as a candidate |
+| `My profile` | Your profile details |
+| `Help` | All commands |
+| Anything else | AI answer through OpenRouter |
+
+A message matches an intent when it contains one of the intent's patterns (case-insensitive), so add your own phrases to `jobbot/intents.json`.
 
 ---
 
-## 🔄 Upgrade
+## Upgrading
 
 ```bash
 composer update ddt/jobbot
-php artisan vendor:publish --tag=jobbot-config --force  # naya config merge karna ho
+php artisan vendor:publish --tag=jobbot-config --force  # only if you want the new config file
 ```
 
 ---
 
-## 📝 Changelog
+## Changelog
+
+### Laravel 12 support
+- Composer constraints now allow Laravel 10, 11 and 12
 
 ### v1.0.0
-- Initial release
-- Candidate & job search
+- Candidate and job search
 - Resume parsing with AI extraction
-- Multi-step candidate add flow
-- Voice input support
-- Fully customizable intents & handlers
+- Multi-step "add candidate" flow
+- Voice input
+- Customisable intents and handlers
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
-1. Fork karo
-2. Feature branch banao: `git checkout -b feature/my-feature`
-3. Commit karo: `git commit -m "Add my feature"`
-4. Push karo: `git push origin feature/my-feature`
-5. Pull Request open karo
+1. Fork the repository
+2. Create a branch: `git checkout -b feature/my-feature`
+3. Commit your changes: `git commit -m "Add my feature"`
+4. Push the branch: `git push origin feature/my-feature`
+5. Open a pull request
 
----
-
-## 📄 License
-
-MIT License. Dekho [LICENSE](LICENSE) file.
+Found a bug? Open an issue on [GitHub](https://github.com/vishwjeet-45/jobbot/issues).
 
 ---
 
-## 👨‍💻 Author
+## License
+
+MIT — see the [LICENSE](LICENSE) file.
+
+---
+
+## Author
 
 **Vishwjeet Kumar** — Full Stack Laravel & Vue.js Developer
 
-- 🌐 Portfolio: [www.vishwjeet.in](https://www.vishwjeet.in)
-- 📝 Blog: [www.vishwjeet.in/blog](https://www.vishwjeet.in/blog)
-- 💻 GitHub: [github.com/vishwjeet-45](https://github.com/vishwjeet-45)
-
----
-
-> 💡 **Tip:** Koi issue aaye toh [GitHub Issues](https://github.com/vishwjeet-45/jobbot/issues) pe report karo.
+- Portfolio: [www.vishwjeet.in](https://www.vishwjeet.in)
+- Blog: [www.vishwjeet.in/blog](https://www.vishwjeet.in/blog)
+- GitHub: [github.com/vishwjeet-45](https://github.com/vishwjeet-45)
